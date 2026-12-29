@@ -18,11 +18,12 @@ delivering a message. Key-value versions use per-key vector clocks: a version
 strictly dominated by another is discarded, while incomparable versions
 remain as explicit conflicts.
 
-**Defect and verification.** A retry may occur after the receiver processes a
-transfer but before its acknowledgement reaches the sender. Without an
-identifier, this would credit the destination twice and violate conservation
-of the snapshot total. Transfers now carry unique identifiers, and the
-receiver records processed identifiers before changing its balance.
+**Defect and verification.** I found a duplicate-credit defect by tracing
+the timeout and acknowledgement path: a retry may occur after the receiver
+processes a transfer but before its acknowledgement reaches the sender.
+Without an identifier, this would credit the destination twice and violate
+conservation of the snapshot total. Transfers now carry unique identifiers,
+and the receiver records processed identifiers before changing its balance.
 The local integration check covers causal delivery to a late-starting node,
 version conflicts and their merge, and the invariant that recorded balances
 plus transfers in flight equal 3000. The commit that introduced the
