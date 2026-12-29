@@ -36,6 +36,22 @@ def test_snapshot_money_in_flight(cluster, nodes):
     assert collect(nodes, sid) == (2900, 100)
 
 
+def test_overlapping_snapshots_across_partition(cluster, nodes):
+    """Two concurrent snapshots must each conserve money after a channel heals."""
+    a, b, c = nodes
+    cluster.cut("node-a", "node-b")
+    transfer(a, b, 17)
+    first = b.ok("POST", "/snapshot")["id"]
+    wait(lambda: c.request("GET", f"/snapshot/{first}")[0] == 200,
+         "the first marker reaches node-c")
+    second = c.ok("POST", "/snapshot")["id"]
+    assert second != first
+    cluster.heal()
+    assert collect(nodes, first) == (2983, 17)
+    balances, in_flight = collect(nodes, second)
+    assert balances + in_flight == 3000
+
+
 def test_snapshot_while_money_moves(nodes):
     running = True
 
